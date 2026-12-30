@@ -14,7 +14,7 @@ test('安装命令必须经确认，工具版本与测试环境一致', () => {
   assert.equal(plugin.version, pkg.version)
   assert.ok(setup.confirm.includes('全局'))
   assert.equal(setup.shell, false)
-  assert.deepEqual(setup.args, ['${plugin:dir}/setup.cjs'])
+  assert.deepEqual(setup.args, ['${plugin:dir}/setup.cjs', '${plugin:dir}/completion-filter.cjs', '${plugin:dir}/vue-adapter.cjs'])
   for (const [name, version] of Object.entries(versions)) {
     assert.equal(pkg.devDependencies[name], version)
   }
@@ -36,7 +36,7 @@ test('独立 npm 前缀安装、离线重用和全局类型检查', {
     assert.equal(result.status, 0, result.stdout + result.stderr)
     return result.stdout
   }
-  for (const file of ['setup.cjs', 'typecheck.cjs']) cpSync(file, join(base, file))
+  for (const file of ['setup.cjs', 'typecheck.cjs', 'completion-filter.cjs', 'vue-adapter.cjs']) cpSync(file, join(base, file))
   console.log('正在隔离目录安装工具', base)
   assert.match(run('setup.cjs'), /正在全局安装/)
   env.npm_config_offline = 'true'

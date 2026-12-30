@@ -1,7 +1,7 @@
 {
   "id": "winc-vue3.service",
   "name": "Vue 3 + TypeScript",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "winc": ">=0.4.0",
   "description": "Vue 单文件组件语言服务、组合式 API 片段与项目类型检查",
   "permissions": [
@@ -9,7 +9,9 @@
       "kind": "process",
       "command": "node",
       "args": [
-        "${plugin:dir}/setup.cjs"
+        "${plugin:dir}/setup.cjs",
+        "${plugin:dir}/completion-filter.cjs",
+        "${plugin:dir}/vue-adapter.cjs"
       ]
     },
     {
@@ -63,6 +65,13 @@
             "plugins": [
               {
                 "name": "@vue/typescript-plugin",
+                "location": "${server:package}",
+                "languages": [
+                  "vue"
+                ]
+              },
+              {
+                "name": "winc-vue3-completion-filter",
                 "location": "${server:package}",
                 "languages": [
                   "vue"
@@ -155,6 +164,13 @@
                 "languages": [
                   "vue"
                 ]
+              },
+              {
+                "name": "winc-vue3-completion-filter",
+                "location": "${server:package}",
+                "languages": [
+                  "vue"
+                ]
               }
             ],
             "tsserver": {
@@ -225,11 +241,13 @@
         "title": "Vue 3 · 一键安装语言工具",
         "command": "node",
         "args": [
-          "${plugin:dir}/setup.cjs"
+          "${plugin:dir}/setup.cjs",
+          "${plugin:dir}/completion-filter.cjs",
+          "${plugin:dir}/vue-adapter.cjs"
         ],
         "shell": false,
         "in": "terminal",
-        "confirm": "将通过 npm 全局安装 Vue 语言服务器 3.4.5、TypeScript 语言服务器 6.1.0、TypeScript 5.9.3 和 vue-tsc 3.4.5。可能替换已有全局版本，影响其他编辑器。不会修改项目依赖。"
+        "confirm": "将通过 npm 全局安装 Vue 语言服务器 3.4.5、TypeScript 语言服务器 6.1.0、TypeScript 5.9.3 和 vue-tsc 3.4.5。可能替换已有全局版本，影响其他编辑器。不会修改项目依赖。同时将 Vue 服务适配层和补全过滤器写入 npm 全局目录。"
       },
       {
         "id": "typecheck",

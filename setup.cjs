@@ -1,5 +1,5 @@
 const { spawnSync } = require('node:child_process')
-const { existsSync, readFileSync } = require('node:fs')
+const { existsSync, readFileSync, mkdirSync, writeFileSync } = require('node:fs')
 const { join, delimiter, resolve } = require('node:path')
 
 const versions = {
@@ -29,6 +29,24 @@ function globalRoot() {
   return root
 }
 
+function installFilter(root) {
+  const dir = join(root, 'winc-vue3-completion-filter')
+  installFile(dir, 'vue-adapter.cjs', 'vue-adapter.cjs')
+  installFile(dir, 'completion-filter.cjs', 'index.js')
+}
+
+function installFile(dir, file, name) {
+  const target = join(dir, name)
+  const source = readFileSync(join(__dirname, file), 'utf8')
+  if (existsSync(target)) {
+    const current = readFileSync(target, 'utf8')
+    if (current === source) return
+    if (!current.startsWith('// Winc Vue 3 ·')) throw new Error('已有同名文件，请检查 ' + target)
+  }
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(target, source)
+}
+
 function setup() {
   const [major, minor, patch] = process.versions.node.split('.').map(Number)
   if (major < 22 || (major === 22 && (minor < 22 || (minor === 22 && patch < 2)))) {
@@ -54,6 +72,7 @@ function setup() {
     npm(['install', '-g', '--ignore-scripts', '--no-audit', '--no-fund', ...packages])
     if (!tools.every(ready)) throw new Error('工具安装不完整，请检查 ' + root)
   }
+  installFilter(root)
   const normalize = dir => win ? resolve(dir).toLowerCase() : resolve(dir)
   if (!process.env.PATH.split(delimiter).some(dir => normalize(dir) === normalize(bin))) {
     console.warn('请将以下目录加入 PATH 后重启 Winc：', bin)
@@ -61,10 +80,15 @@ function setup() {
   console.log('四项工具已就绪。首次安装或升级后请重启 Winc。')
 }
 
-module.exports = { globalRoot, versions }
+module.exports = { globalRoot, versions, installFilter }
 if (require.main === module) {
   try {
-    setup()
+    if (process.argv[2] === '--filter-only') {
+      installFilter(globalRoot())
+      console.log('Vue 服务适配层和补全过滤器已安装，请重启 Winc。')
+    } else {
+      setup()
+    }
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

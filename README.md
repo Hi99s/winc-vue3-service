@@ -18,7 +18,7 @@
 
 **一键安装的范围**包括 `@vue/language-server@3.4.5`、`typescript-language-server@6.1.0`、`typescript@5.9.3` 和 `vue-tsc@3.4.5`。命令使用当前 Node.js 的 npm 全局目录，不修改项目依赖或锁文件。四个工具版本和入口均匹配时跳过安装。否则将统一安装上述版本，可能升级或降级全局工具，影响其他编辑器。项目本身的 Vue 和业务依赖仍需按项目说明安装。
 
-- 若已有可用工具并希望保留现有全局版本，可跳过第 3 步。项目内兼容的 TypeScript 和 vue-tsc 优先。
+- 1.2.0 起，第 3 步还会将 `index.js`（补全过滤器）和 `vue-adapter.cjs` 写入 npm 全局目录的 `winc-vue3-completion-filter/`。从旧版本升级时也需执行一次。希望保留现有工具版本时，可在插件目录执行 `node setup.cjs --filter-only` 后重启 Winc。项目内兼容的 TypeScript 和 vue-tsc 优先。
 - 若使用 nvm，切换 Node.js 版本后可能需要重新运行安装命令。若提示 PATH 缺少目录，请按终端提示添加该目录并重启 Winc。全局目录不可写时，请改用当前用户有写权限的 npm 前缀。
 - Git 安装后可在 Winc 的插件页检查更新。更新后如被停用，请核对权限并重新开启。ZIP 用户也可通过「选择 ZIP 压缩包」安装，然后执行上面的第 2 至 4 步。
 - 使用 WSL 或远程项目时，在项目所在主机安装语言工具。需要手动安装时，可在目标主机执行以下等效命令。
@@ -34,6 +34,18 @@ npm install -g --ignore-scripts @vue/language-server@3.4.5 typescript-language-s
 如果出现「在本机登录环境的 PATH 中未找到 vue-language-server.exe」，请更新到 1.0.1 或更高版本 并重新开启插件。Windows 版明确调用 npm 生成的 `vue-language-server.cmd` 和 `typescript-language-server.cmd`。在终端执行 `where.exe vue-language-server.cmd` 和 `where.exe typescript-language-server.cmd`，两者都有结果时无需重装。切换过 nvm 版本时请确认当前版本下仍有这两个程序，然后重启 Winc。
 
 Vue 配套的 TS 服务使用 `tsserver.useSyntaxServer = "never"`，首次悬停等待完整语义分析，避免索引期间仅显示 `import useRouter` 或临时的 `any`。大型项目首次加载可能较慢。请确保导入路径有引号，如 `import { ref } from 'vue'`。
+
+## Vue 模板与悬停
+
+1.2.0 沿用 Vue 官方服务提供组件、属性、事件、指令和自动导入。输入组件名前缀时，适配层过滤 TS 返回的来自 `vue` 的小写 API 自动导入候选，保留内置组件和脚本中的 API。选择带来源路径的组件候选可同时写入导入。未导入组件的候选取决于项目配置和官方服务索引。
+
+在 HTML 模板中悬停默认导入的 `.vue` 组件，可查看从 `$props` 读取的类型、事件参数和属性注释。组件说明取自子组件 `script setup` 第一条独立 `defineProps()` 语句前的 JSDoc。支持 PascalCase 与短横线标签、普通属性、`:` 和 `@` 简写。内置的七条常用指令提供中文提示。表达式和函数的参数文档继续由 TypeScript 提供。全局组件、泛型函数组件、其他模板语言及无法取得 Vue 虚拟文件时沿用原有提示。
+
+适配层运行在配套 tsserver 内，依赖 Vue 3.4.5 的虚拟文件接口。复用增量模板树，按 TypeScript Program 和源文件缓存组件信息，项目更新后重新读取类型。在进入补全、悬停、解析候选和遍历大列表时检查 tsserver 取消信号。实际能否中断请求取决于客户端和服务器的转发。
+
+## 自动导入
+
+1.1.2 起，在 Vue 文件中接受类型补全（例如 `ref<EquListParams>()` 中的 `EquListParams`）会保留 TypeScript 生成的类型导入，普通值补全也会保留导入。仅过滤与已有 Vue 组件默认值导入重名的组件默认类型导入。直接粘贴完整代码不会触发补全。升级后请重新运行 `node setup.cjs --filter-only` 并重启 Winc。已有代码、显式快速修复、其他插件和普通 TS 文件不受此过滤器处理。若未生效，请确认使用的是本插件的 Vue 配套服务，并在当前 Node.js 环境重新安装过滤器。
 
 ## 快速验证
 
@@ -90,7 +102,7 @@ const user = ref({ name: '小明' })
 
 ## 发布到 GitHub
 
-保留根目录的 `plugin.json`，将 `setup.cjs`、`typecheck.cjs`、`snippets/vue.json` 和 README 一并提交到可通过 HTTPS 克隆的仓库默认分支。发布新版本时同步更新清单和 npm 版本。无需上传 node_modules、ZIP 或创建 GitHub Release。Fork 后请将上方安装地址改为自己的仓库地址。
+保留根目录的 `plugin.json`，将 `setup.cjs`、`completion-filter.cjs`、`vue-adapter.cjs`、`typecheck.cjs`、`snippets/vue.json` 和 README 一并提交到可通过 HTTPS 克隆的仓库默认分支。发布新版本时同步更新清单和 npm 版本。无需上传 node_modules、ZIP 或创建 GitHub Release。Fork 后请将上方安装地址改为自己的仓库地址。
 
 ## 从源码构建和测试
 
@@ -101,7 +113,7 @@ npm run check
 npm run build
 ```
 
-生成的 `winc-vue3-service.zip` 只包含插件清单、片段、安装脚本、类型检查脚本和本说明。开发时也可以用「添加插件 → 加载开发插件」选择仓库根目录。
+生成的 `winc-vue3-service.zip` 只包含插件清单、片段、安装脚本、服务适配层、补全过滤器、类型检查脚本和本说明。开发时也可以用「添加插件 → 加载开发插件」选择仓库根目录。
 
 ```sh
 npm ci

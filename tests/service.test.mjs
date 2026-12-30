@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import rpc from 'vscode-jsonrpc/node.js'
+import { installFilter } from '../setup.cjs'
 
 const root = resolve('tests/fixture')
 const rootUri = pathToFileURL(root).href
@@ -32,7 +33,7 @@ test('项目类型检查', () => {
 })
 
 test('Vue 与 TS 协作', { timeout: 30000 }, async t => {
-  const start = performance.now()
+  const started = performance.now()
   function launch(server) {
     const windows = platform === 'windows'
     const child = spawn(windows ? process.env.ComSpec : server.command,
@@ -48,10 +49,12 @@ test('Vue 与 TS 协作', { timeout: 30000 }, async t => {
   }
 
   console.log('启动语言服务器')
+  installFilter(resolve('node_modules'))
   const types = launch(ts)
   const sfc = launch(vue)
   const options = JSON.parse(JSON.stringify(vue.companion.initializationOptions)
-    .replace('"${server:package}"', JSON.stringify(resolve('node_modules', vue.npmPackage.name))))
+    .replaceAll('"${server:package}"', JSON.stringify(resolve('node_modules', vue.npmPackage.name))))
+  if (process.env.WINC_TEST_TSSERVER) options.tsserver.path = process.env.WINC_TEST_TSSERVER
   let project
   sfc.onNotification('tsserver/request', async ([id, command, args]) => {
     const result = await types.sendRequest('workspace/executeCommand', {
@@ -84,7 +87,7 @@ test('Vue 与 TS 协作', { timeout: 30000 }, async t => {
   assert.ok(project?.endsWith('fixture/tsconfig.json'))
   const hover = await request('hover', at + 1)
   assert.match(JSON.stringify(hover), /string/)
-  console.log('启动到首次悬停耗时 %d ms', Math.round(performance.now() - start))
+  console.log('启动到首次悬停耗时 %d ms', Math.round(performance.now() - started))
   const completion = await request('completion', at)
   assert.ok((completion.items ?? completion).some(item => item.label === 'name'))
   const definitions = await request('definition', at + 1)
@@ -113,6 +116,71 @@ test('Vue 与 TS 协作', { timeout: 30000 }, async t => {
     })
   }
   await diagnostic
+  for (const [version, prefix, name, expected, suffix = ''] of [
+    [3, 'let props: DrawerPro', 'DrawerProps', /import type .*DrawerProps/],
+    [4, 'const visible = drawerVis', 'drawerVisible', /import \{ drawerVisible/],
+    [5, 'const test = ref<EquListPar', 'EquListParams', /import type .*EquListParams/, '>();'],
+    [6, 'const test = re', 'ref', /import \{ ref \} from ['"]vue['"]/]
+  ]) {
+    await types.sendNotification('textDocument/didChange', {
+      textDocument: { uri, version },
+      contentChanges: [{ text: text.replace('</script>', prefix + suffix + '\n</script>') }]
+    })
+    const result = await types.sendRequest('textDocument/completion', {
+      textDocument: { uri }, position: { line: 3, character: prefix.length }
+    })
+    const item = (result.items ?? result).find(entry => entry.label === name)
+    assert.ok(item, name)
+    const resolved = await types.sendRequest('completionItem/resolve', item)
+    const edits = (resolved.additionalTextEdits ?? []).map(edit => edit.newText).join('\n')
+    assert.match(edits, expected)
+  }
+  const editor = readFileSync(resolve(root, 'Editor.vue'), 'utf8')
+  const testDoc = { uri: rootUri + '/Editor.vue' }
+  for (const client of [types, sfc]) {
+    await client.sendNotification('textDocument/didOpen', {
+      textDocument: { ...testDoc, text: editor, languageId: 'vue', version: 1 }
+    })
+  }
+  const line = editor.split('\n')[9]
+  for (const [token, expected] of [['ProfileCard', /display-name/], ['display-name', /Display name/],
+    ['@save', /id: number/], ['v-if', /条件/], ['persist', /Profile identifier/]]) {
+    const params = { textDocument: testDoc, position: { line: 9, character: line.indexOf(token) + 2 } }
+    const hover = await types.sendRequest('textDocument/hover', params)
+    if (token === 'ProfileCard') assert.match(JSON.stringify(hover), /User profile card/)
+    assert.match(JSON.stringify(hover), expected)
+    if (token === 'persist') continue
+    const list = await sfc.sendRequest('textDocument/completion', params)
+    assert.ok((list.items ?? list).some(item => item.label === token), token)
+  }
+  const child = { uri: rootUri + '/ProfileCard.vue' }
+  const childText = readFileSync(resolve(root, 'ProfileCard.vue'), 'utf8')
+  await types.sendNotification('textDocument/didOpen', {
+    textDocument: { ...child, text: childText, languageId: 'vue', version: 1 }
+  })
+  const lines = childText.split('\n')
+  const row = lines.findIndex(l => l.includes('displayName: string'))
+  const start = { line: row, character: lines[row].indexOf('string') }
+  await types.sendNotification('textDocument/didChange', {
+    textDocument: { ...child, version: 2 },
+    contentChanges: [{ range: { start, end: { ...start, character: start.character + 6 } }, text: 'number' }]
+  })
+  const updated = await types.sendRequest('textDocument/hover', {
+    textDocument: testDoc, position: { line: 9, character: 5 }
+  })
+  assert.match(JSON.stringify(updated), /display-name: number/)
+  for (const client of [types, sfc]) await client.sendNotification('textDocument/didChange', {
+    textDocument: { ...testDoc, version: 2 },
+    contentChanges: [{ text: editor.replace(/import ProfileCard.*/, '').replace('<ProfileCard ', '<Profi ') }]
+  })
+  const vueTags = await sfc.sendRequest('textDocument/completion', {
+    textDocument: testDoc, position: { line: 9, character: 8 }
+  })
+  const card = (vueTags.items ?? vueTags).find(i => i.label === 'ProfileCard')
+  assert.ok(card, '组件自动导入候选')
+  const resolved = await sfc.sendRequest('completionItem/resolve', card)
+  assert.match(JSON.stringify(resolved.additionalTextEdits ?? []), /import ProfileCard from .*ProfileCard.vue/)
+  assert.deepEqual(resolved.additionalTextEdits[0].range.start, { line: 0, character: editor.split(/\r?\n/)[0].length })
   for (const client of [sfc, types]) {
     await client.sendRequest('shutdown')
     await client.sendNotification('exit')
