@@ -1,0 +1,248 @@
+{
+  "id": "winc-vue3.service",
+  "name": "Vue 3 + TypeScript",
+  "version": "1.1.0",
+  "winc": ">=0.4.0",
+  "description": "Vue 单文件组件语言服务、组合式 API 片段与项目类型检查",
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "${plugin:dir}/setup.cjs"
+      ]
+    },
+    {
+      "kind": "process",
+      "command": "vue-language-server"
+    },
+    {
+      "kind": "process",
+      "command": "typescript-language-server"
+    },
+    {
+      "kind": "process",
+      "command": "node",
+      "args": [
+        "${plugin:dir}/typecheck.cjs"
+      ]
+    },
+    {
+      "kind": "process",
+      "command": "vue-language-server.cmd"
+    },
+    {
+      "kind": "process",
+      "command": "typescript-language-server.cmd"
+    }
+  ],
+  "contributes": {
+    "languageServers": [
+      {
+        "language": "vue",
+        "command": "vue-language-server",
+        "args": [
+          "--stdio"
+        ],
+        "rootMarkers": [
+          {
+            "files": [
+              "package.json",
+              "tsconfig.json",
+              "jsconfig.json"
+            ]
+          }
+        ],
+        "npmPackage": {
+          "name": "@vue/language-server"
+        },
+        "companion": {
+          "language": "typescript",
+          "server": "typescript-language-server",
+          "initializationOptions": {
+            "plugins": [
+              {
+                "name": "@vue/typescript-plugin",
+                "location": "${server:package}",
+                "languages": [
+                  "vue"
+                ]
+              }
+            ],
+            "tsserver": {
+              "useSyntaxServer": "never"
+            }
+          },
+          "dependency": "vue",
+          "peer": {
+            "package": "typescript",
+            "minimum": "5.0.0",
+            "since": "3.0.0",
+            "unless": "tsserver.path",
+            "message": "Vue 需要 TypeScript ${required} 或更高版本，当前为 ${found}。"
+          },
+          "missing": "请运行「Vue 3 · 一键安装语言工具」并重启 Winc。",
+          "unusable": "请在项目内安装含 tsserver.js 的 TypeScript 5.9。",
+          "packageMissing": "请运行「Vue 3 · 一键安装语言工具」并检查 PATH。"
+        },
+        "platforms": [
+          "macos",
+          "linux"
+        ]
+      },
+      {
+        "languages": [
+          "typescript",
+          "tsx",
+          "javascript"
+        ],
+        "command": "typescript-language-server",
+        "args": [
+          "--stdio"
+        ],
+        "rootMarkers": [
+          {
+            "files": [
+              "package.json",
+              "tsconfig.json",
+              "jsconfig.json"
+            ]
+          }
+        ],
+        "npmPackage": {
+          "name": "typescript-language-server",
+          "loads": {
+            "package": "typescript",
+            "file": "lib/tsserver.js",
+            "message": "找不到 tsserver.js。",
+            "installMessage": "请在项目中执行 npm install -D typescript@5.9.3。"
+          }
+        },
+        "versionArgs": [
+          "--version"
+        ],
+        "platforms": [
+          "macos",
+          "linux"
+        ]
+      },
+      {
+        "language": "vue",
+        "command": "vue-language-server.cmd",
+        "args": [
+          "--stdio"
+        ],
+        "rootMarkers": [
+          {
+            "files": [
+              "package.json",
+              "tsconfig.json",
+              "jsconfig.json"
+            ]
+          }
+        ],
+        "npmPackage": {
+          "name": "@vue/language-server"
+        },
+        "companion": {
+          "language": "typescript",
+          "server": "typescript-language-server",
+          "initializationOptions": {
+            "plugins": [
+              {
+                "name": "@vue/typescript-plugin",
+                "location": "${server:package}",
+                "languages": [
+                  "vue"
+                ]
+              }
+            ],
+            "tsserver": {
+              "useSyntaxServer": "never"
+            }
+          },
+          "dependency": "vue",
+          "peer": {
+            "package": "typescript",
+            "minimum": "5.0.0",
+            "since": "3.0.0",
+            "unless": "tsserver.path",
+            "message": "Vue 需要 TypeScript ${required} 或更高版本，当前为 ${found}。"
+          },
+          "missing": "请运行「Vue 3 · 一键安装语言工具」并重启 Winc。",
+          "unusable": "请在项目内安装含 tsserver.js 的 TypeScript 5.9。",
+          "packageMissing": "请运行「Vue 3 · 一键安装语言工具」并检查 PATH。"
+        },
+        "platforms": [
+          "windows"
+        ]
+      },
+      {
+        "languages": [
+          "typescript",
+          "tsx",
+          "javascript"
+        ],
+        "command": "typescript-language-server.cmd",
+        "args": [
+          "--stdio"
+        ],
+        "rootMarkers": [
+          {
+            "files": [
+              "package.json",
+              "tsconfig.json",
+              "jsconfig.json"
+            ]
+          }
+        ],
+        "npmPackage": {
+          "name": "typescript-language-server",
+          "loads": {
+            "package": "typescript",
+            "file": "lib/tsserver.js",
+            "message": "找不到 tsserver.js。",
+            "installMessage": "请在项目中执行 npm install -D typescript@5.9.3。"
+          }
+        },
+        "versionArgs": [
+          "--version"
+        ],
+        "platforms": [
+          "windows"
+        ]
+      }
+    ],
+    "snippets": [
+      {
+        "language": "vue",
+        "path": "snippets/vue.json"
+      }
+    ],
+    "commands": [
+      {
+        "id": "setup",
+        "title": "Vue 3 · 一键安装语言工具",
+        "command": "node",
+        "args": [
+          "${plugin:dir}/setup.cjs"
+        ],
+        "shell": false,
+        "in": "terminal",
+        "confirm": "将通过 npm 全局安装 Vue 语言服务器 3.4.5、TypeScript 语言服务器 6.1.0、TypeScript 5.9.3 和 vue-tsc 3.4.5。可能替换已有全局版本，影响其他编辑器。不会修改项目依赖。"
+      },
+      {
+        "id": "typecheck",
+        "title": "Vue 3 · 检查项目类型",
+        "command": "node",
+        "args": [
+          "${plugin:dir}/typecheck.cjs"
+        ],
+        "shell": false,
+        "cwd": "${project:root}",
+        "in": "terminal",
+        "save": "all"
+      }
+    ]
+  }
+}

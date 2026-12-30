@@ -1,0 +1,65 @@
+{
+  "Vue 3 单文件组件": {
+    "prefix": "v3ts",
+    "body": [
+      "<template>",
+      "  <div>${1:内容}</div>",
+      "</template>",
+      "",
+      "<script setup lang=\"ts\">",
+      "$0",
+      "</script>",
+      "",
+      "<style scoped>",
+      "</style>"
+    ]
+  },
+  "声明 Props": {
+    "prefix": "vprops",
+    "body": [
+      "const props = defineProps<{",
+      "  ${1:title}: ${2:string}",
+      "}>()$0"
+    ]
+  },
+  "声明事件": {
+    "prefix": "vemits",
+    "body": [
+      "const emit = defineEmits<{",
+      "  ${1:change}: [value: ${2:string}]",
+      "}>()$0"
+    ]
+  },
+  "双向绑定": {
+    "prefix": "vmodel",
+    "body": [
+      "const ${1:model} = defineModel<${2:string}>({ required: true })$0"
+    ]
+  },
+  "响应式引用": {
+    "prefix": "vref",
+    "body": [
+      "const ${1:count} = ref<${2:number}>(${3:0})$0"
+    ]
+  },
+  "计算属性": {
+    "prefix": "vcomputed",
+    "body": [
+      "const ${1:double} = computed(() => ${2:count.value * 2})$0"
+    ]
+  },
+  "监听变化": {
+    "prefix": "vwatch",
+    "body": [
+      "watch(${1:count}, (value, oldValue) => {",
+      "  $0",
+      "})"
+    ]
+  },
+  "列表渲染": {
+    "prefix": "vfor",
+    "body": [
+      "<${1:li} v-for=\"${2:item} in ${3:items}\" :key=\"${2}.id\">{{ ${2}.${4:name} }}</${1}>$0"
+    ]
+  }
+}
